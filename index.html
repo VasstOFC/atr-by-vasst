@@ -115,7 +115,10 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;padding
 .ed button.pri{background:#0b0d1a;color:var(--mod)}
 .ed input[type=file]{display:none}
 .ed p{flex-basis:100%;margin:0;font-size:14px}
-.ed #msg{font-weight:600}
+.st{font-weight:600}
+.tok{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tok[hidden]{display:none}
+.tok input{font:16px Barlow;min-height:44px;padding:0 12px;border:2px solid #0b0d1a;border-radius:6px;background:#fff8e0;color:#0b0d1a;width:16em}
 body.edit .ed{display:block}
 .vis{display:none;align-items:center;gap:6px;font-size:14px;color:var(--mute);padding:0 8px 0 0;cursor:pointer;min-height:44px}
 body.edit .vis{display:flex}
@@ -132,11 +135,13 @@ dd.chg{color:var(--mod)}
 </style>
 <div class="ed" id="ed"><div class="wrap">
 <b>Edytor ustawień</b>
-<button class="pri" id="cp">Kopiuj config.json</button>
-<button id="dl">Pobierz config.json</button>
-<label class="f">Wczytaj plik<input type="file" id="up" accept=".json,application/json"></label>
+<span id="st" class="st"></span>
 <button id="rs">Przywróć domyślne</button>
-<p>Zmieniasz wartości w rozwiniętej roli, a przełącznik „Pokazuj” ukrywa rolę przed innymi. Zmiany zapisują się tylko w tej przeglądarce. Żeby zobaczyli je wszyscy, wrzuć config.json do repo obok index.html. <span id="msg"></span></p>
+<button id="cp">Kopiuj config.json</button>
+<label class="f">Wczytaj plik<input type="file" id="up" accept=".json,application/json"></label>
+<div class="tok" id="tokBox"><input type="password" id="tok" placeholder="Wklej token GitHub (raz)" autocomplete="off" aria-label="Token GitHub"><button class="pri" id="tokSave">Połącz z GitHub</button></div>
+<div class="tok" id="tokOk" hidden><span>Połączono z repo <b id="repoName"></b></span><button id="tokDel">Odłącz</button></div>
+<p>Każda zmiana zapisuje się sama dla wszystkich po 2 sekundach. Inni zobaczą ją po odświeżeniu strony. Przełącznik „Pokazuj” ukrywa rolę przed innymi. Token zostaje tylko w tej przeglądarce.</p>
 </div></div>
 <main id="out"></main>
 <p class="empty" id="empty">Nic nie pasuje do wyszukiwania.</p>
@@ -190,8 +195,8 @@ function render(){
   empty.style.display=total?'none':'block';
   out.querySelectorAll('.r').forEach(c=>io.observe(c));
 }
-const today=()=>{const d=new Date();return `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()}`};
-const save=()=>{CFG.updated=today();try{localStorage.setItem(KEY,JSON.stringify(CFG))}catch(e){}counts()};
+const p2=n=>String(n).padStart(2,'0');const today=()=>{const d=new Date();return `${p2(d.getDate())}.${p2(d.getMonth()+1)}.${d.getFullYear()}, ${p2(d.getHours())}:${p2(d.getMinutes())}`};
+const save=()=>{CFG.updated=today();counts();schedule()};
 const OPT={};D.forEach(f=>f.cats.forEach(c=>c[1].forEach(r=>r.o.forEach(o=>OPT[o[0]]=o))));
 out.addEventListener('click',e=>{const b=e.target.closest('.rh>button');if(!b)return;const li=b.closest('.r'),n=li.dataset.n;const o=!li.classList.contains('open');li.classList.toggle('open',o);b.setAttribute('aria-expanded',o);o?open.add(n):open.delete(n)});
 out.addEventListener('change',e=>{const t=e.target;
@@ -205,15 +210,44 @@ const allB=document.getElementById('all');
 allB.addEventListener('click',()=>{expandAll=!expandAll;if(!expandAll)open.clear();allB.setAttribute('aria-pressed',expandAll);allB.textContent=expandAll?'Zwiń wszystkie':'Rozwiń wszystkie';out.querySelectorAll('.r').forEach(li=>{li.classList.toggle('open',expandAll);li.querySelector('.rh>button').setAttribute('aria-expanded',expandAll)})});
 q.addEventListener('input',render);
 document.querySelectorAll('.nums a').forEach(a=>a.addEventListener('click',()=>{if(filter!=='all'||q.value){q.value='';setChip('all');render()}}));
-const msg=document.getElementById('msg');const say=t=>{msg.textContent=t;setTimeout(()=>{if(msg.textContent===t)msg.textContent=''},4000)};
+const st=document.getElementById('st');let stT;const say=(t,keep)=>{st.textContent=t;clearTimeout(stT);if(!keep)stT=setTimeout(()=>{if(st.textContent===t)st.textContent=''},5000)};
 const text=()=>JSON.stringify({updated:CFG.updated||today(),hidden:CFG.hidden,v:CFG.v},null,1);
-document.getElementById('cp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(text());say('Skopiowano.')}catch(e){say('Nie udało się skopiować. Użyj „Pobierz”.')}});
-document.getElementById('dl').addEventListener('click',()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text()],{type:'application/json'}));a.download='config.json';document.body.appendChild(a);a.click();a.remove();say('Pobieranie rozpoczęte.')}catch(e){say('Pobieranie zablokowane. Użyj „Kopiuj”.')}});
+const REPO=(()=>{const h=location.hostname.match(/^([^.]+)\.github\.io$/i),p=location.pathname.split('/').filter(Boolean)[0];return h&&p?h[1]+'/'+p:'VasstOFC/atr-by-vasst'})();
+document.getElementById('repoName').textContent=REPO;
+const TK='atr-gh-token';const getTok=()=>{try{return localStorage.getItem(TK)||''}catch(e){return ''}};
+const showTok=()=>{const t=!!getTok();document.getElementById('tokBox').hidden=t;document.getElementById('tokOk').hidden=!t};
+const API=`https://api.github.com/repos/${REPO}/contents/config.json`;
+const b64=s=>{const u=new TextEncoder().encode(s);let b='';for(const x of u)b+=String.fromCharCode(x);return btoa(b)};
+let busy=false,again=false,timer;
+async function push(){
+  const tok=getTok();if(!tok){say('Zmiany są tylko w tej przeglądarce. Połącz z GitHub, żeby zapisać dla wszystkich.',true);return}
+  if(busy){again=true;return}busy=true;say('Zapisuję dla wszystkich…',true);
+  try{
+    const h={Authorization:'Bearer '+tok,Accept:'application/vnd.github+json'};
+    let sha;const g=await fetch(API+'?ref=main',{headers:h,cache:'no-store'});
+    if(g.ok)sha=(await g.json()).sha;else if(g.status!==404)throw new Error(g.status);
+    const r=await fetch(API,{method:'PUT',headers:h,body:JSON.stringify({message:'Ustawienia gry '+CFG.updated,content:b64(text()),branch:'main',...(sha?{sha}:{})})});
+    if(!r.ok)throw new Error(r.status);
+    pending(false);say('Zapisano dla wszystkich ('+CFG.updated+').',true);
+  }catch(e){pending(true);say(String(e.message)==='401'||String(e.message)==='403'?'Token nie ma dostępu do repo. Sprawdź uprawnienia (Contents: Read and write).':'Nie udało się zapisać ('+e.message+'). Spróbuję przy następnej zmianie.',true)}
+  busy=false;if(again){again=false;push()}
+}
+const pending=p=>{try{p?localStorage.setItem(KEY,JSON.stringify({...CFG,pending:true})):localStorage.removeItem(KEY)}catch(e){}};
+const schedule=()=>{pending(true);clearTimeout(timer);say('Zmiany czekają na zapis…',true);timer=setTimeout(push,2000)};
+document.getElementById('tokSave').addEventListener('click',()=>{const v=document.getElementById('tok').value.trim();if(!v)return;try{localStorage.setItem(TK,v)}catch(e){say('Przeglądarka nie pozwala zapisać tokenu.');return}document.getElementById('tok').value='';showTok();push()});
+document.getElementById('tokDel').addEventListener('click',()=>{try{localStorage.removeItem(TK)}catch(e){}showTok();say('Odłączono. Token usunięty z tej przeglądarki.')});
+document.getElementById('cp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(text());say('Skopiowano.')}catch(e){say('Nie udało się skopiować.')}});
 document.getElementById('up').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{CFG=norm(JSON.parse(await f.text()));save();render();say('Wczytano plik.')}catch(err){say('To nie jest poprawny config.json.')}e.target.value=''});
-document.getElementById('rs').addEventListener('click',()=>{CFG=fresh();try{localStorage.removeItem(KEY)}catch(e){}render();say('Przywrócono domyślne ustawienia moda.')});
+document.getElementById('rs').addEventListener('click',()=>{CFG=fresh();save();render();say('Przywrócono domyślne ustawienia moda.')});
+showTok();
+async function loadGlobal(){
+  try{const r=await fetch(`https://api.github.com/repos/${REPO}/contents/config.json`,{headers:{Accept:'application/vnd.github.raw+json'},cache:'no-store'});if(r.ok)return norm(await r.json())}catch(e){}
+  try{const r=await fetch('config.json',{cache:'no-store'});if(r.ok)return norm(await r.json())}catch(e){}
+  return null;
+}
 (async()=>{
-  try{const r=await fetch('config.json',{cache:'no-store'});if(r.ok)CFG=norm(await r.json())}catch(e){}
-  if(EDIT){try{const d=localStorage.getItem(KEY);if(d)CFG=norm(JSON.parse(d))}catch(e){}}
+  const g=await loadGlobal();if(g)CFG=g;
+  if(EDIT){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.pending){CFG=norm(d);say('Masz niezapisane zmiany z poprzedniej wizyty. Zapisuję…',true);push()}}catch(e){}}
   render();
 })();
 render();
