@@ -1,11 +1,7 @@
 {
  "updated": "13.12.2026, 16:31",
  "hidden": [
-  "Ninja",
-  "Crewmate",
-  "Engineer",
-  "Transporter",
-  "Imitator"
+  "Ninja"
  ],
  "v": {
   "option.neutral.amnesiac.deadbodyarrow": true,
