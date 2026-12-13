@@ -1,7 +1,11 @@
 {
- "updated": "13.12.2026, 15:16",
+ "updated": "13.12.2026, 16:31",
  "hidden": [
-  "Ninja"
+  "Ninja",
+  "Crewmate",
+  "Engineer",
+  "Transporter",
+  "Imitator"
  ],
  "v": {
   "option.neutral.amnesiac.deadbodyarrow": true,
