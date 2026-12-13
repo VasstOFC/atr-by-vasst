@@ -1,0 +1,43 @@
+{
+ "updated": "13.12.2026, 15:16",
+ "hidden": [
+  "Ninja"
+ ],
+ "v": {
+  "option.neutral.amnesiac.deadbodyarrow": true,
+  "option.neutral.arsonist.maxplayerdouse": 2,
+  "option.neutral.bomber.hotpotato": true,
+  "option.neutral.executioner.targetdead": 3,
+  "option.neutral.glitch.hackdistance": 0,
+  "option.neutral.guardianangel.showprotected": 0,
+  "option.neutral.guardianangel.targetdead": 0,
+  "option.neutral.guardianangel.targetknows": true,
+  "option.neutral.guardianangel.gaknows": true,
+  "option.neutral.jackal.createsidekick": true,
+  "option.neutral.jackal.sidekickcankill": true,
+  "option.neutral.jester.vent": true,
+  "option.neutral.lawyer.targetdead": 0,
+  "option.neutral.plaguebearer.vent": true,
+  "option.neutral.shifter.whogetsrole": 0,
+  "option.neutral.vulture.arrows": true,
+  "option.impostor.grenadier.indicator": true,
+  "option.impostor.morphling.name": 20,
+  "option.impostor.ninja.name": 0,
+  "option.impostor.traitor.min": 4,
+  "option.impostor.traitor.glitch": true,
+  "option.crewmate.deputy.promoted": 0,
+  "option.crewmate.engineer.fixper": 0,
+  "option.crewmate.haunter.whocanclick": 0,
+  "option.crewmate.investigator.visibility": 0,
+  "option.crewmate.medic.showshielded": 0,
+  "option.crewmate.medic.indicator": 0,
+  "option.crewmate.medic.activated": 0,
+  "option.crewmate.medium.whorevealed": 0,
+  "option.crewmate.spy.fixper": 0,
+  "option.modifier.chameleon.delay": 2.5,
+  "option.modifier.chameleon.visibility": 40,
+  "option.modifier.giant.speed": 0.65,
+  "option.modifier.lovers.killeachother": true,
+  "option.modifier.multitasker.alpha": 70
+ }
+}
